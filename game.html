@@ -449,6 +449,7 @@ let wordLocked = false;
 let autoNextTimer = null;
 let completed = 0;
 let ttsEnabled = true;
+let currentAudio = null;   // текущий MP3-объект
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const TTS_OK = 'speechSynthesis' in window;
@@ -457,10 +458,6 @@ if (!SR) {
   document.getElementById('status').textContent =
     '⚠️ Браузер не поддерживает распознавание речи. Откройте игру в Chrome или Edge.';
 }
-
-console.log('Всего слов в базе:',
-  WORDS_WHOLE_3.length + WORDS_WHOLE_5.length + WORDS_WHOLE_7.length + WORDS_WHOLE_10.length +
-  WORDS_SYL_2.length + WORDS_SYL_3.length + WORDS_SYL_4.length);
 
 /* ============================================================
    УТИЛИТЫ
@@ -474,6 +471,11 @@ function normalize(s) {
     .replace(/ё/g, 'е')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^а-я]/g, '');
+}
+
+// Имя файла для audio/: нижний регистр, без знаков ударения, ё сохраняется
+function wordToFilename(text) {
+  return text.toLowerCase().replace(/[\u0300-\u036f]/g, '');
 }
 
 function beep(freq = 880, dur = 0.15) {
@@ -493,10 +495,39 @@ function beep(freq = 880, dur = 0.15) {
 }
 
 /* ============================================================
-   ОЗВУЧКА
+   ОЗВУЧКА: MP3 из audio/ → fallback на Web Speech
    ============================================================ */
+function cancelAllAudio() {
+  if (currentAudio) {
+    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+    currentAudio = null;
+  }
+  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+}
+
 function speak(text, rate = 0.85) {
-  if (!TTS_OK || !ttsEnabled) return;
+  if (!ttsEnabled) return;
+
+  cancelAllAudio();
+
+  const fileWord = wordToFilename(text);
+  const audio = new Audio(`audio/${fileWord}.mp3`);
+  currentAudio = audio;
+
+  // Если файл не найден или не декодируется — откатываемся на Web Speech
+  audio.onerror = () => {
+    console.warn('MP3 not found, fallback to Web Speech:', fileWord);
+    speakWebSpeech(text, rate);
+  };
+
+  audio.play().catch((e) => {
+    console.warn('Audio play blocked, fallback:', e);
+    speakWebSpeech(text, rate);
+  });
+}
+
+function speakWebSpeech(text, rate = 0.85) {
+  if (!TTS_OK) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -603,7 +634,7 @@ function completeWord() {
 
 function newWord() {
   if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  cancelAllAudio();
 
   isPaused = false;
   wordLocked = true;
@@ -744,7 +775,7 @@ function stopMic() {
   isListening = false;
   isPaused = false;
   if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  cancelAllAudio();
   abortRecognition();
   updateMicButton();
   document.getElementById('status').textContent = 'Микрофон выключен.';
@@ -768,7 +799,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
 
 document.getElementById('nextBtn').addEventListener('click', () => {
   if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  cancelAllAudio();
   newWord();
 });
 
@@ -780,7 +811,7 @@ document.getElementById('difficulty').addEventListener('change', (e) => {
 
 document.getElementById('muteBtn').addEventListener('click', () => {
   ttsEnabled = !ttsEnabled;
-  if (!ttsEnabled && TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (!ttsEnabled) cancelAllAudio();
   const btn = document.getElementById('muteBtn');
   btn.textContent = ttsEnabled ? '🔊' : '🔇';
   btn.classList.toggle('muted', !ttsEnabled);
