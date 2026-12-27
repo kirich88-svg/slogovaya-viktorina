@@ -39,7 +39,6 @@
     background: #6c757d;
     font-size: clamp(1em, 3vw, 1.2em);
     padding: 8px 14px;
-    min-width: auto;
     border: none; border-radius: 10px;
     color: #fff; cursor: pointer;
     box-shadow: 0 4px 10px rgba(0,0,0,.2);
@@ -182,7 +181,7 @@
 </div>
 
 <div class="counter" id="counter">Пройдено слов: 0</div>
-<p class="hint">Прочитай слово (или слоги по порядку) вслух в микрофон. После победы игра озвучит слово и через 2 секунды покажет следующее.</p>
+<p class="hint">Прочитай слово целиком вслух в микрофон. Если слово произнесено полностью — все слоги засчитаются сразу. После победы слово озвучится, и через 2 секунды появится новое.</p>
 
 <div class="board">
   <div class="syllables" id="syllables"></div>
@@ -201,14 +200,11 @@
 <script>
 /* ============================================================
    БАЗА СЛОВ
-   Ударение обозначено комбинируемым акутом \u0301.
-   Слова с "ё" — без явного ударения (ё всегда ударная).
-   Все слова — в единственном числе.
+   Ударение — комбинируемый акут \u0301. Слова с "ё" — без метки.
+   Только единственное число.
    ============================================================ */
 
-// ============ ЦЕЛЫЕ СЛОВА 3–4 БУКВЫ ============
 const WORDS_WHOLE_3 = [
-  // 3 буквы (1 слог)
   ['дом'], ['кот'], ['мяч'], ['лук'], ['лес'], ['сад'], ['мир'], ['сыр'],
   ['уж'], ['рак'], ['жук'], ['шар'], ['куб'], ['суп'], ['чай'], ['сок'],
   ['мёд'], ['лёд'], ['пар'], ['дым'], ['нос'], ['рот'], ['зуб'], ['лоб'],
@@ -220,14 +216,12 @@ const WORDS_WHOLE_3 = [
   ['тот'], ['тур'], ['тыл'], ['фон'], ['хор'], ['чан'], ['чин'], ['чип'],
   ['чум'], ['шаг'], ['шов'], ['шум'], ['щит'], ['яма'], ['юла'], ['эхо'],
   ['ухо'], ['оса'], ['ель'], ['лён'], ['ось'], ['яд'], ['юг'], ['том'],
-  // 4 буквы, 1 слог
   ['стол'], ['стул'], ['шкаф'], ['ключ'], ['гром'], ['тигр'], ['волк'],
   ['лист'], ['гриб'], ['хлеб'], ['соль'], ['глаз'], ['тень'], ['день'],
   ['ночь'], ['кран'], ['мост'], ['двор'], ['звук'], ['стук'], ['ноль'],
   ['бант'], ['бинт'], ['брат'], ['врач'], ['друг'], ['торт'], ['шарф'],
   ['пруд'], ['плуг'], ['плюс'], ['пост'], ['мышь'], ['медь'], ['рожь'],
   ['топь'], ['цепь'], ['боль'], ['роль'], ['моль'], ['акт'],
-  // 4 буквы, 2 слога
   ['а\u0301ист'], ['ва\u0301за'], ['за\u0301яц'], ['коза\u0301'],
   ['лиса\u0301'], ['луна\u0301'], ['мы\u0301ло'], ['не\u0301бо'],
   ['нога\u0301'], ['окно\u0301'], ['па\u0301па'], ['ра\u0301ма'],
@@ -241,9 +235,7 @@ const WORDS_WHOLE_3 = [
   ['у\u0301гол'], ['у\u0301тро'],
 ];
 
-// ============ ЦЕЛЫЕ СЛОВА 5–6 БУКВ ============
 const WORDS_WHOLE_5 = [
-  // 5 букв
   ['па\u0301рта'], ['доска\u0301'], ['шко\u0301ла'], ['ка\u0301рта'],
   ['пе\u0301нал'], ['скала\u0301'], ['сосна\u0301'], ['спина\u0301'],
   ['стена\u0301'], ['су\u0301мка'], ['това\u0301р'], ['тропа\u0301'],
@@ -261,7 +253,6 @@ const WORDS_WHOLE_5 = [
   ['сли\u0301ва'], ['сло\u0301во'], ['хвост'], ['число\u0301'],
   ['ша\u0301пка'], ['ши\u0301шка'], ['лице\u0301й'], ['за\u0301вуч'],
   ['те\u0301кст'], ['а\u0301дрес'], ['сме\u0301на'], ['а\u0301збука'],
-  // 6 букв
   ['пла\u0301тье'], ['де\u0301рево'], ['дру\u0301жба'], ['звоно\u0301к'],
   ['кра\u0301ска'], ['ла\u0301герь'], ['пого\u0301да'], ['письмо\u0301'],
   ['побе\u0301да'], ['посу\u0301да'], ['рабо\u0301та'], ['раке\u0301та'],
@@ -274,7 +265,6 @@ const WORDS_WHOLE_5 = [
   ['огоро\u0301д'], ['учёба'],
 ];
 
-// ============ ЦЕЛЫЕ СЛОВА 7–9 БУКВ ============
 const WORDS_WHOLE_7 = [
   ['учи\u0301тель'], ['тетра\u0301дь'], ['де\u0301вочка'], ['ма\u0301льчик'],
   ['медве\u0301дь'], ['дере\u0301вня'], ['карти\u0301на'], ['трамва\u0301й'],
@@ -289,7 +279,6 @@ const WORDS_WHOLE_7 = [
   ['ки\u0301сточка'], ['светофо\u0301р'], ['спортза\u0301л'],
 ];
 
-// ============ ЦЕЛЫЕ СЛОВА 10+ БУКВ ============
 const WORDS_WHOLE_10 = [
   ['умноже\u0301ние'], ['вычита\u0301ние'], ['окру\u0301жность'], ['календа\u0301рь'],
   ['поведе\u0301ние'], ['сочине\u0301ние'], ['изложе\u0301ние'], ['рисова\u0301ние'],
@@ -309,7 +298,6 @@ const WORDS_WHOLE_10 = [
   ['лаборато\u0301рная'], ['практи\u0301ческая'], ['геогра\u0301фия'],
 ];
 
-// ============ ПО СЛОГАМ: 2 СЛОГА ============
 const WORDS_SYL_2 = [
   ['ма\u0301','ма'], ['па\u0301','па'], ['ба\u0301','ба'],
   ['ли','са\u0301'], ['за\u0301','яц'], ['ку\u0301к','ла'], ['мя\u0301','чик'],
@@ -336,7 +324,6 @@ const WORDS_SYL_2 = [
   ['дик','та\u0301нт'], ['ко\u0301ф','та'], ['ла\u0301м','па'], ['ло\u0301д','ка'],
 ];
 
-// ============ ПО СЛОГАМ: 3 СЛОГА ============
 const WORDS_SYL_3 = [
   ['ма','ши\u0301','на'], ['мо','ло','ко\u0301'], ['ко','ро\u0301','ва'],
   ['со','ба\u0301','ка'], ['де\u0301','ре','во'], ['пе','ту','шо\u0301к'],
@@ -376,7 +363,6 @@ const WORDS_SYL_3 = [
   ['ка','би','не\u0301т'], ['ки\u0301с','точ','ка'], ['ма','ши','ни\u0301ст'],
 ];
 
-// ============ ПО СЛОГАМ: 4 СЛОГА ============
 const WORDS_SYL_4 = [
   ['о','без','ья\u0301','на'], ['лу','ко\u0301','ви','ца'],
   ['ве','ло','си','пе\u0301д'], ['му','ра','ве\u0301й','ник'],
@@ -390,9 +376,6 @@ const WORDS_SYL_4 = [
   ['раз','де','ва\u0301л','ка'], ['гим','на\u0301','зи','я'],
 ];
 
-/* ============================================================
-   ВЫБОР СЛОЖНОСТИ
-   ============================================================ */
 function getWordsByDifficulty(key) {
   switch (key) {
     case 'whole3': return WORDS_WHOLE_3;
@@ -467,52 +450,8 @@ function beep(freq = 880, dur = 0.15) {
   } catch (e) {}
 }
 
-function levenshtein(a, b) {
-  if (a.length === 0) return b.length;
-  if (b.length === 0) return a.length;
-  const m = Array(b.length + 1).fill(null).map(() => Array(a.length + 1).fill(0));
-  for (let i = 0; i <= b.length; i++) m[i][0] = i;
-  for (let j = 0; j <= a.length; j++) m[0][j] = j;
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      if (b[i-1] === a[j-1]) m[i][j] = m[i-1][j-1];
-      else m[i][j] = Math.min(m[i-1][j-1] + 1, m[i][j-1] + 1, m[i-1][j] + 1);
-    }
-  }
-  return m[b.length][a.length];
-}
-
-// Нечёткое сравнение: для целых слов более мягкое
-function matchesString(working, syl, isWholeWord) {
-  if (working.includes(syl)) return true;
-  if (isWholeWord) {
-    if (syl.length < 4) return false;
-  } else {
-    if (syl.length < 5) return false;
-  }
-  let tolerance;
-  if (isWholeWord) {
-    tolerance = syl.length >= 10 ? 3 : syl.length >= 6 ? 2 : 1;
-  } else {
-    tolerance = syl.length >= 9 ? 2 : 1;
-  }
-  if (working.length < syl.length - tolerance) return false;
-  if (Math.abs(working.length - syl.length) <= tolerance) {
-    if (levenshtein(working, syl) <= tolerance) return true;
-  }
-  const minSub = Math.max(syl.length - tolerance, 3);
-  for (let i = 0; i <= working.length - minSub; i++) {
-    const maxLen = Math.min(syl.length + tolerance, working.length - i);
-    for (let len = minSub; len <= maxLen; len++) {
-      const sub = working.substr(i, len);
-      if (levenshtein(sub, syl) <= tolerance) return true;
-    }
-  }
-  return false;
-}
-
 /* ============================================================
-   ОЗВУЧКА (Web Speech API)
+   ОЗВУЧКА
    ============================================================ */
 function speak(text, rate = 0.85) {
   if (!TTS_OK || !ttsEnabled) return;
@@ -558,8 +497,8 @@ function renderSyllables() {
 
 function updateStatus() {
   if (matchedIdx >= syllables.length || isPaused) return;
-  document.getElementById('status').textContent =
-    `Читай: «${stripStress(syllables[matchedIdx])}»`;
+  const wholeWord = syllables.map(s => stripStress(s)).join('').toUpperCase();
+  document.getElementById('status').textContent = `Читай слово: «${wholeWord}»`;
 }
 
 /* ============================================================
@@ -575,6 +514,9 @@ function matchSyllable(i) {
   else updateStatus();
 }
 
+// ТОЛЬКО точное совпадение (никакой fuzzy).
+// За один результат распознавания засчитываются ВСЕ слоги, идущие подряд
+// в транскрипте: прочитал слово целиком — все слоги зеленеют сразу.
 function processTranscript(transcript) {
   if (wordLocked || isPaused) return false;
   let working = normalize(transcript);
@@ -582,11 +524,10 @@ function processTranscript(transcript) {
   for (let i = 0; i < matchedIdx; i++) {
     working = working.replace(normalize(syllables[i]), '');
   }
-  const isWholeWord = syllables.length === 1;
   let advanced = false;
   while (matchedIdx < syllables.length) {
     const syl = normalize(syllables[matchedIdx]);
-    if (matchesString(working, syl, isWholeWord)) {
+    if (working.includes(syl)) {
       working = working.replace(syl, '');
       matched[matchedIdx] = true;
       matchedIdx++;
@@ -606,8 +547,9 @@ function completeWord() {
   completed++;
   document.getElementById('counter').textContent = 'Пройдено слов: ' + completed;
   document.getElementById('win').textContent = '🎉 МОЛОДЕЦ! 🎉';
+  const wholeWord = syllables.map(s => stripStress(s)).join('');
   document.getElementById('status').textContent =
-    `Слово «${stripStress(syllables.join(''))}» прочитано! Следующее через 2 секунды...`;
+    `Слово «${wholeWord}» прочитано! Следующее через 2 секунды...`;
   beep(1320, 0.2);
   setTimeout(() => beep(1760, 0.3), 200);
 
