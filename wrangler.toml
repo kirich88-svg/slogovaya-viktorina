@@ -1,6 +1,0 @@
-name = "edge-tts-proxy"
-main = "worker/worker.js"
-compatibility_date = "2024-01-01"
-
-# Переменные окружения не нужны — ключ API не используется.
-# Если хотите ограничить доступ, добавьте API_KEY и проверяйте его в worker.js.
