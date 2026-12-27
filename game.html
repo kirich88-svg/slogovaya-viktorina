@@ -435,6 +435,7 @@ function getWordsByDifficulty(key) {
    СОСТОЯНИЕ
    ============================================================ */
 const AUTO_NEXT_DELAY = 2000;
+const AUDIO_VERSION = 'v=2';   // ← версия для сброса кэша аудио
 let activeWords = [];
 let currentWordIdx = -1;
 let syllables = [];
@@ -449,7 +450,7 @@ let wordLocked = false;
 let autoNextTimer = null;
 let completed = 0;
 let ttsEnabled = true;
-let currentAudio = null;   // текущий MP3-объект
+let currentAudio = null;
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const TTS_OK = 'speechSynthesis' in window;
@@ -473,7 +474,6 @@ function normalize(s) {
     .replace(/[^а-я]/g, '');
 }
 
-// Имя файла для audio/: нижний регистр, без знаков ударения, ё сохраняется
 function wordToFilename(text) {
   return text.toLowerCase().replace(/[\u0300-\u036f]/g, '');
 }
@@ -511,10 +511,10 @@ function speak(text, rate = 0.85) {
   cancelAllAudio();
 
   const fileWord = wordToFilename(text);
-  const audio = new Audio(`audio/${fileWord}.mp3`);
+  // ?v=2 сбрасывает кэш браузера — подхватываются свежие MP3
+  const audio = new Audio(`audio/${fileWord}.mp3?${AUDIO_VERSION}`);
   currentAudio = audio;
 
-  // Если файл не найден или не декодируется — откатываемся на Web Speech
   audio.onerror = () => {
     console.warn('MP3 not found, fallback to Web Speech:', fileWord);
     speakWebSpeech(text, rate);
