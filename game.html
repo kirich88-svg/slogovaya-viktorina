@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Слоговая викторина с микрофоном</title>
+<style>
+  body {
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh; margin: 0; padding: 20px;
+    display: flex; flex-direction: column; align-items: center;
+    color: #fff;
+  }
+  h1 { font-size: 2em; text-shadow: 2px 2px 4px rgba(0,0,0,.3); text-align: center; }
+  .topbar { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; align-items: center; margin: 10px 0; }
+  .topbar label { font-size: .95em; opacity: .9; }
+  select {
+    font-size: 1em; padding: 8px 12px; border-radius: 10px; border: none;
+    background: #fff; color: #333; font-weight: bold; cursor: pointer;
+  }
+  .counter { font-size: 1.1em; opacity: .9; margin-bottom: 5px; }
+  .hint { opacity: .85; font-size: .95em; text-align: center; max-width: 640px; }
+  .board {
+    background: rgba(255,255,255,.1); border-radius: 20px;
+    padding: 30px 20px; margin: 20px 0; backdrop-filter: blur(10px);
+    width: 100%; max-width: 700px;
+  }
+  .syllables { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+  .syllable {
+    font-size: 3em; font-weight: bold; padding: 20px 30px;
+    border-radius: 15px; background: #fff; color: #333;
+    box-shadow: 0 4px 15px rgba(0,0,0,.2);
+    transition: all .3s; cursor: pointer; user-select: none;
+    min-width: 100px; text-align: center;
+  }
+  .syllable.current { background: #ffd700; color: #000; animation: pulse 1s infinite; }
+  .syllable.matched { background: #4caf50; color: #fff; transform: scale(1.1); }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .transcript {
+    font-size: 1.8em;
+    opacity: .95; text-align: center; margin-top: 15px;
+    min-height: 2em; font-style: italic; color: #ffe082;
+    text-shadow: 1px 1px 3px rgba(0,0,0,.4);
+  }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  button {
+    font-size: 1.1em; padding: 12px 25px; border: none; border-radius: 10px;
+    background: #ff6b6b; color: #fff; cursor: pointer; font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2); transition: .2s;
+  }
+  button:hover { background: #ff5252; transform: translateY(-2px); }
+  button.mic-on { background: #2196f3; }
+  button.mic-on:hover { background: #1976d2; }
+  button.mic-on.listening { background: #ff9800; }
+  .status { font-size: 1.2em; text-align: center; margin-top: 15px; min-height: 1.5em; }
+  .win { font-size: 2em; color: #ffd700; text-align: center; margin-top: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,.5); min-height: 1.2em; }
+</style>
+</head>
+<body>
+
+<h1>🎤 Слоговая викторина 🎤</h1>
+
+<div class="topbar">
+  <label>Сложность:
+    <select id="difficulty">
+      <option value="1">1 слог (целые слова)</option>
+      <option value="2" selected>2 слога</option>
+      <option value="3">3 слога</option>
+      <option value="4">4 слога</option>
+    </select>
+  </label>
+  <label>Голос:
+    <select id="voiceSelect">
+      <option value="">Авто (русский)</option>
+    </select>
+  </label>
+</div>
+
+<div class="counter" id="counter">Пройдено слов: 0</div>
+<p class="hint">Прочитай слоги вслух по порядку в микрофон. После победы игра озвучит слово и через 2 секунды покажет следующее.</p>
+
+<div class="board">
+  <div class="syllables" id="syllables"></div>
+  <div class="transcript" id="transcript"></div>
+</div>
+
+<div class="status" id="status">Нажми «Начать слушать» и прочитай первый слог!</div>
+
+<div class="controls">
+  <button id="startBtn" class="mic-on">🎤 Начать слушать</button>
+  <button id="nextBtn">➡️ Пропустить слово</button>
+</div>
+
+<div class="win" id="win"></div>
+
+<script>
+/* ============================================================
+   БАЗА СЛОВ (ТОЛЬКО ЕДИНСТВЕННОЕ ЧИСЛО)
+   ============================================================ */
+
+// 1 СЛОГ — ЦЕЛЫЕ СЛОВА (80 слов)
+const WORDS_1 = [
+  ['дом'], ['кот'], ['мяч'], ['стол'], ['стул'], ['шкаф'], ['ключ'], ['нож'],
+  ['сыр'], ['лук'], ['лес'], ['сад'], ['мир'], ['свет'], ['снег'], ['дождь'],
+  ['гром'], ['тигр'], ['волк'], ['ёж'], ['уж'], ['рак'], ['жук'], ['шар'],
+  ['куб'], ['лист'], ['гриб'], ['хлеб'], ['соль'], ['мел'], ['пол'], ['нос'],
+  ['рот'], ['глаз'], ['зуб'], ['лоб'], ['дуб'], ['суп'], ['чай'], ['сок'],
+  ['мёд'], ['лёд'], ['пар'], ['дым'], ['пыль'], ['тень'], ['день'], ['ночь'],
+  ['душ'], ['кран'], ['мост'], ['двор'], ['зал'], ['фон'], ['звук'], ['стук'],
+  ['бак'], ['бок'], ['бык'], ['вал'], ['вес'], ['вид'], ['год'], ['гол'],
+  ['губ'], ['дар'], ['дол'], ['жар'], ['жир'], ['зал'], ['зуб'], ['кок'],
+  ['кол'], ['ком'], ['кон'], ['кот'], ['лад'], ['лаз'], ['лак'], ['лев'],
+];
+
+// 2 СЛОГА (76 слов)
+const WORDS_2 = [
+  ['ма','ма'], ['па','па'], ['ба','ба'], ['де','да'],
+  ['ли','са'], ['за','яц'], ['кук','ла'], ['мя','чик'],
+  ['кош','ка'], ['ры','ба'], ['до','мик'], ['кни','га'],
+  ['во','да'], ['ру','ка'], ['но','га'], ['го','ра'],
+  ['ле','то'], ['зи','ма'], ['вес','на'], ['о','сень'],
+  ['не','бо'], ['солн','це'], ['лу','на'], ['звез','да'],
+  ['цве','ток'], ['тра','ва'], ['ё','жик'], ['миш','ка'],
+  ['ко','за'], ['ов','ца'], ['сви','нья'], ['кро','лик'],
+  ['со','ва'], ['са','дик'], ['сто','лик'], ['ок','но'],
+  ['сте','на'], ['кры','ша'], ['ди','ван'], ['чаш','ка'],
+  ['лож','ка'], ['вил','ка'], ['круж','ка'], ['са','хар'],
+  ['мас','ло'], ['ка','ша'], ['шап','ка'], ['са','пог'],
+  ['пла','тье'], ['май','ка'], ['руч','ка'], ['лас','тик'],
+  ['пар','та'], ['дос','ка'], ['шко','ла'], ['ку','бик'],
+  ['ма','як'], ['ёл','ка'], ['ю','ла'], ['я','ма'],
+  ['я','щик'], ['э','хо'], ['у','хо'], ['ин','дюк'],
+  ['маль','чик'], ['свёк','ла'], ['хле','ба'], ['сне','га'],
+  ['вет','ра'], ['гро','ма'], ['дож','дя'], ['лис','та'],
+  ['гри','ба'], ['цве','та'], ['сто','ла'], ['сту','ла'],
+];
+
+// 3 СЛОГА (87 слов)
+const WORDS_3 = [
+  ['ма','ши','на'], ['мо','ло','ко'], ['ко','ро','ва'],
+  ['со','ба','ка'], ['де','ре','во'], ['пе','ту','хок'],
+  ['ба','ра','бан'], ['ко','тё','нок'], ['те','лё','нок'],
+  ['ин','дюш','ка'], ['куз','не','чик'], ['де','воч','ка'],
+  ['ба','буш','ка'], ['де','душ','ка'], ['сол','ныш','ко'],
+  ['пла','не','та'], ['звёз','доч','ка'], ['об','ла','ко'],
+  ['сне','жин','ка'], ['сне','го','вик'], ['са','лю','ты'],
+  ['по','го','да'], ['при','ро','да'], ['ли','со','чек'],
+  ['гри','бо','чек'], ['я','го','да'], ['ма','ли','на'],
+  ['клуб','ни','ка'], ['яб','ло','ко'], ['а','пель','син'],
+  ['ви','но','град'], ['о','гу','рец'], ['по','ми','дор'],
+  ['кар','тош','ка'], ['мор','ков','ка'], ['ка','пус','та'],
+  ['го','ро','шек'], ['ка','ба','чок'], ['ма','га','зин'],
+  ['ап','те','ка'], ['боль','ни','ца'], ['иг','руш','ка'],
+  ['пи','са','тель'], ['ху','дож','ник'], ['му','зы','кант'],
+  ['во','ди','тель'], ['се','мей','ка'], ['квар','ти','ра'],
+  ['ком','на','та'], ['са','мо','лёт'], ['па','ро','ход'],
+  ['мо','то','цикл'], ['до','ро','га'], ['тро','ту','ар'],
+  ['ры','но','чек'], ['те','а','тр'], ['му','зы','ка'],
+  ['пе','сен','ка'], ['ска','зоч','ка'], ['сти','шо','чек'],
+  ['за','гад','ка'], ['счи','тал','ка'], ['та','рел','ка'],
+  ['ро','маш','ка'], ['ва','си','лёк'], ['ко','ло','сок'],
+  ['о','го','нёк'], ['ве','те','рок'], ['ру','че','ёк'],
+  ['бе','рё','за'], ['о','си','на'], ['ря','би','на'],
+  ['ка','ли','на'], ['хо','ло','дец'], ['мо','ло','ток'],
+  ['ка','ран','даш'], ['ли','ней','ка'], ['те','трад','ка'],
+  ['бу','ма','га'], ['кар','тин','ка'], ['ста','кан','чик'],
+  ['ко','роб','ка'], ['ве','рёв','ка'], ['ме','шо','чек'],
+  ['ман','да','рин'], ['ти','грё','нок'], ['сло','нё','нок'],
+];
+
+// 4 СЛОГА (17 слов)
+const WORDS_4 = [
+  ['о','без','ья','на'], ['лу','ко','ви','ца'],
+  ['ве','ло','си','пед'], ['му','ра','вей','ник'],
+  ['о','ду','ван','чик'], ['не','за','буд','ка'],
+  ['ко','ло','коль','чик'], ['бе','ге','мо','тик'],
+  ['же','ре','бё','нок'], ['по','ро','сё','нок'],
+  ['ма','ши','ни','ст'], ['вос','пи','та','тель'],
+  ['по','ва','рё','нок'], ['по','сло','ви','ца'],
+  ['о','ста','нов','ка'], ['пи','ра','мид','ка'],
+  ['ку','ку','ру','за'],
+];
+
+/* ============================================================
+   ВЫБОР СЛОЖНОСТИ
+   ============================================================ */
+function getWordsByDifficulty(level) {
+  switch (String(level)) {
+    case '1': return WORDS_1;
+    case '2': return WORDS_2;
+    case '3': return WORDS_3;
+    case '4': return WORDS_4;
+    default:  return WORDS_2;
+  }
+}
+
+/* ============================================================
+   СОСТОЯНИЕ ИГРЫ
+   ============================================================ */
+const AUTO_NEXT_DELAY = 2000;
+let activeWords = [];
+let currentWordIdx = -1;
+let syllables = [];
+let matched = [];
+let matchedIdx = 0;
+
+let recognition = null;
+let recognitionActive = false;
+let isListening = false;
+let isPaused = false;
+let wordLocked = false;
+let autoNextTimer = null;
+let completed = 0;
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const TTS_OK = 'speechSynthesis' in window;
+
+if (!SR) {
+  document.getElementById('status').textContent =
+    '⚠️ Браузер не поддерживает распознавание речи. Откройте игру в Chrome или Edge.';
+}
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+function normalize(s) {
+  return s.toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]/g, '');
+}
+
+function beep(freq = 880, dur = 0.15) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+
+/* ============================================================
+   ОЗВУЧКА (Web Speech API)
+   ============================================================ */
+function speak(text, rate = 0.85) {
+  if (!TTS_OK) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = rate;
+    u.pitch = 1;
+
+    const selectedVoiceName = document.getElementById('voiceSelect').value;
+    if (selectedVoiceName) {
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(voice => voice.name === selectedVoiceName);
+      if (v) u.voice = v;
+    } else {
+      // Автовыбор русского голоса
+      const voices = speechSynthesis.getVoices();
+      const ru = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+      if (ru) u.voice = ru;
+    }
+
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ============================================================
+   ОТРИСОВКА
+   ============================================================ */
+function renderSyllables() {
+  const container = document.getElementById('syllables');
+  container.innerHTML = '';
+  syllables.forEach((syl, i) => {
+    const div = document.createElement('div');
+    div.className = 'syllable';
+    div.textContent = syl.toUpperCase();
+    if (matched[i]) div.classList.add('matched');
+    else if (i === matchedIdx && !wordLocked && !isPaused) div.classList.add('current');
+    div.addEventListener('click', () => {
+      if (!matched[i] && i === matchedIdx && !wordLocked && !isPaused) matchSyllable(i);
+    });
+    container.appendChild(div);
+  });
+}
+
+function updateStatus() {
+  if (matchedIdx >= syllables.length || isPaused) return;
+  document.getElementById('status').textContent =
+    `Читай слог: «${syllables[matchedIdx]}»`;
+}
+
+/* ============================================================
+   ИГРОВОЙ ПРОЦЕСС
+   ============================================================ */
+function matchSyllable(i) {
+  if (wordLocked || isPaused || matched[i]) return;
+  matched[i] = true;
+  matchedIdx = i + 1;
+  beep(880, 0.15);
+  renderSyllables();
+  if (matchedIdx >= syllables.length) completeWord();
+  else updateStatus();
+}
+
+function processTranscript(transcript) {
+  if (wordLocked || isPaused) return;
+  let working = normalize(transcript);
+  for (let i = 0; i < matchedIdx; i++) {
+    working = working.replace(normalize(syllables[i]), '');
+  }
+  let advanced = false;
+  while (matchedIdx < syllables.length) {
+    const syl = normalize(syllables[matchedIdx]);
+    if (working.includes(syl)) {
+      working = working.replace(syl, '');
+      matched[matchedIdx] = true;
+      matchedIdx++;
+      advanced = true;
+    } else break;
+  }
+  if (advanced) {
+    beep(880, 0.15);
+    renderSyllables();
+    if (matchedIdx >= syllables.length) completeWord();
+    else updateStatus();
+  }
+}
+
+function completeWord() {
+  completed++;
+  document.getElementById('counter').textContent = 'Пройдено слов: ' + completed;
+  document.getElementById('win').textContent = '🎉 МОЛОДЕЦ! 🎉';
+  document.getElementById('status').textContent =
+    `Слово «${syllables.join('')}» прочитано! Следующее через 2 секунды...`;
+  beep(1320, 0.2);
+  setTimeout(() => beep(1760, 0.3), 200);
+
+  wordLocked = true;
+  isPaused = true;
+
+  abortRecognition();
+  speak(syllables.join(''));
+
+  if (autoNextTimer) clearTimeout(autoNextTimer);
+  autoNextTimer = setTimeout(() => {
+    autoNextTimer = null;
+    newWord();
+  }, AUTO_NEXT_DELAY);
+}
+
+function newWord() {
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+
+  isPaused = false;
+  wordLocked = true;
+
+  document.getElementById('transcript').textContent = '';
+  document.getElementById('win').textContent = '';
+
+  let idx;
+  do { idx = Math.floor(Math.random() * activeWords.length); }
+  while (idx === currentWordIdx && activeWords.length > 1);
+  currentWordIdx = idx;
+  syllables = activeWords[idx].slice();
+  matched = syllables.map(() => false);
+  matchedIdx = 0;
+  renderSyllables();
+  updateStatus();
+
+  if (isListening) {
+    setTimeout(() => {
+      if (isListening && !isPaused) safeStart();
+    }, 150);
+  } else {
+    wordLocked = false;
+  }
+}
+
+/* ============================================================
+   РАСПОЗНАВАНИЕ РЕЧИ
+   ============================================================ */
+function initRecognition() {
+  if (!SR || recognition) return;
+  recognition = new SR();
+  recognition.lang = 'ru-RU';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    recognitionActive = true;
+    if (!isPaused) wordLocked = false;
+    updateMicButton();
+    if (!isPaused) updateStatus();
+  };
+
+  recognition.onresult = (event) => {
+    let fullTranscript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      fullTranscript += event.results[i][0].transcript + ' ';
+    }
+    document.getElementById('transcript').textContent = '🗣 ' + fullTranscript;
+    if (!wordLocked && !isPaused) processTranscript(fullTranscript);
+  };
+
+  recognition.onerror = (event) => {
+    recognitionActive = false;
+    if (event.error === 'no-speech' || event.error === 'aborted') return;
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      isListening = false;
+      updateMicButton();
+      document.getElementById('status').textContent =
+        '❌ Разрешите доступ к микрофону в браузере.';
+    } else if (event.error === 'network') {
+      document.getElementById('status').textContent =
+        '❌ Нужен интернет для распознавания речи.';
+    } else {
+      document.getElementById('status').textContent = 'Ошибка: ' + event.error;
+    }
+  };
+
+  recognition.onend = () => {
+    recognitionActive = false;
+    if (isListening && !isPaused) {
+      setTimeout(() => {
+        if (isListening && !isPaused) safeStart();
+      }, 150);
+    }
+  };
+}
+
+function safeStart() {
+  if (!recognition) initRecognition();
+  if (!recognition) return;
+  if (recognitionActive) return;
+  if (!isListening || isPaused) return;
+  try {
+    recognition.start();
+  } catch (e) {
+    setTimeout(() => {
+      if (isListening && !isPaused && !recognitionActive) safeStart();
+    }, 400);
+  }
+}
+
+function abortRecognition() {
+  if (recognition) {
+    try { recognition.abort(); } catch (e) {}
+  }
+  recognitionActive = false;
+}
+
+/* ============================================================
+   КНОПКА МИКРОФОНА
+   ============================================================ */
+function updateMicButton() {
+  const btn = document.getElementById('startBtn');
+  if (isListening) {
+    btn.classList.add('listening');
+    btn.textContent = '🔴 Слушаю...';
+  } else {
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 Начать слушать';
+  }
+}
+
+function startMic() {
+  isListening = true;
+  isPaused = false;
+  wordLocked = false;
+  initRecognition();
+  safeStart();
+  updateMicButton();
+  updateStatus();
+}
+
+function stopMic() {
+  isListening = false;
+  isPaused = false;
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  abortRecognition();
+  updateMicButton();
+  document.getElementById('status').textContent = 'Микрофон выключен.';
+}
+
+/* ============================================================
+   СТОРОЖЕВОЙ ТАЙМЕР
+   ============================================================ */
+setInterval(() => {
+  if (!isListening || isPaused) return;
+  if (recognitionActive) return;
+  safeStart();
+}, 2500);
+
+/* ============================================================
+   ОБРАБОТЧИКИ
+   ============================================================ */
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (isListening) stopMic(); else startMic();
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  if (TTS_OK) { try { speechSynthesis.cancel(); } catch (e) {} }
+  newWord();
+});
+
+document.getElementById('difficulty').addEventListener('change', (e) => {
+  activeWords = getWordsByDifficulty(e.target.value);
+  currentWordIdx = -1;
+  newWord();
+});
+
+/* ============================================================
+   ЗАПОЛНЕНИЕ СПИСКА ГОЛОСОВ
+   ============================================================ */
+function populateVoices() {
+  const select = document.getElementById('voiceSelect');
+  select.innerHTML = '<option value="">Авто (русский)</option>';
+  if (!TTS_OK) return;
+  const voices = speechSynthesis.getVoices();
+  voices.forEach(v => {
+    if (v.lang && v.lang.toLowerCase().startsWith('ru')) {
+      const option = document.createElement('option');
+      option.value = v.name;
+      option.textContent = v.name;
+      select.appendChild(option);
+    }
+  });
+}
+
+if (TTS_OK) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = populateVoices;
+  setTimeout(populateVoices, 500); // на случай, если голоса загрузятся позже
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+activeWords = getWordsByDifficulty(document.getElementById('difficulty').value);
+newWord();
+</script>
+
+</body>
+</html>
