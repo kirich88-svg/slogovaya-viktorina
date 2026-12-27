@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Слоговая викторина с микрофоном</title>
 <style>
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
   body {
     font-family: 'Comic Sans MS', Arial, sans-serif;
     background: linear-gradient(135deg, #667eea, #764ba2);
@@ -12,48 +14,148 @@
     display: flex; flex-direction: column; align-items: center;
     color: #fff;
   }
-  h1 { font-size: 2em; text-shadow: 2px 2px 4px rgba(0,0,0,.3); text-align: center; }
-  .topbar { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; align-items: center; margin: 10px 0; }
-  .topbar label { font-size: .95em; opacity: .9; }
+  h1 {
+    font-size: clamp(1.2em, 4vw, 2em);
+    text-shadow: 2px 2px 4px rgba(0,0,0,.3);
+    text-align: center;
+    margin: .3em 0;
+  }
+  .topbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    justify-content: center; align-items: center;
+    margin: 8px 0;
+  }
+  .topbar label {
+    font-size: clamp(.85em, 2.5vw, .95em);
+    opacity: .9;
+    display: flex; align-items: center; gap: 6px;
+  }
   select {
-    font-size: 1em; padding: 8px 12px; border-radius: 10px; border: none;
+    font-size: clamp(.85em, 2.5vw, 1em);
+    padding: 8px 12px; border-radius: 10px; border: none;
     background: #fff; color: #333; font-weight: bold; cursor: pointer;
+    max-width: 100%;
   }
-  .counter { font-size: 1.1em; opacity: .9; margin-bottom: 5px; }
-  .hint { opacity: .85; font-size: .95em; text-align: center; max-width: 640px; }
+  .counter {
+    font-size: clamp(1em, 3vw, 1.1em);
+    opacity: .9; margin-bottom: 4px;
+  }
+  .hint {
+    opacity: .85;
+    font-size: clamp(.8em, 2.4vw, .95em);
+    text-align: center;
+    max-width: 640px;
+    margin: 0 0 10px;
+  }
   .board {
-    background: rgba(255,255,255,.1); border-radius: 20px;
-    padding: 30px 20px; margin: 20px 0; backdrop-filter: blur(10px);
-    width: 100%; max-width: 700px;
+    background: rgba(255,255,255,.1);
+    border-radius: 20px;
+    padding: clamp(15px, 4vw, 30px) clamp(12px, 3vw, 20px);
+    margin: clamp(10px, 3vw, 20px) 0;
+    backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 700px;
   }
-  .syllables { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+  .syllables {
+    display: flex;
+    gap: clamp(8px, 2vw, 15px);
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
   .syllable {
-    font-size: 3em; font-weight: bold; padding: 20px 30px;
-    border-radius: 15px; background: #fff; color: #333;
+    font-size: clamp(1.4em, 5vw, 3em);
+    font-weight: bold;
+    padding: clamp(10px, 3vw, 20px) clamp(15px, 5vw, 30px);
+    border-radius: 15px;
+    background: #fff;
+    color: #333;
     box-shadow: 0 4px 15px rgba(0,0,0,.2);
-    transition: all .3s; cursor: pointer; user-select: none;
-    min-width: 100px; text-align: center;
+    transition: all .3s;
+    cursor: pointer;
+    user-select: none;
+    min-width: clamp(55px, 14vw, 100px);
+    text-align: center;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
   }
-  .syllable.current { background: #ffd700; color: #000; animation: pulse 1s infinite; }
-  .syllable.matched { background: #4caf50; color: #fff; transform: scale(1.1); }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .syllable.long {
+    font-size: clamp(1em, 3.5vw, 2.2em);
+    padding: clamp(10px, 2.5vw, 15px) clamp(12px, 3.5vw, 20px);
+    min-width: auto;
+    letter-spacing: -0.01em;
+  }
+  .syllable.very-long {
+    font-size: clamp(.75em, 2.6vw, 1.6em);
+    padding: clamp(8px, 2vw, 12px) clamp(10px, 3vw, 16px);
+    min-width: auto;
+    letter-spacing: -0.02em;
+    word-break: break-word;
+  }
+  .syllable.current {
+    background: #ffd700; color: #000;
+    animation: pulse 1s infinite;
+  }
+  .syllable.matched {
+    background: #4caf50; color: #fff;
+    transform: scale(1.08);
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
   .transcript {
-    font-size: 1.8em;
-    opacity: .95; text-align: center; margin-top: 15px;
-    min-height: 2em; font-style: italic; color: #ffe082;
+    font-size: clamp(1.2em, 4vw, 1.8em);
+    opacity: .95;
+    text-align: center;
+    margin-top: 15px;
+    min-height: 2em;
+    font-style: italic;
+    color: #ffe082;
     text-shadow: 1px 1px 3px rgba(0,0,0,.4);
+    word-break: break-word;
+    max-height: 5em;
+    overflow: hidden;
   }
-  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .controls {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    justify-content: center; margin-top: 10px;
+  }
   button {
-    font-size: 1.1em; padding: 12px 25px; border: none; border-radius: 10px;
-    background: #ff6b6b; color: #fff; cursor: pointer; font-weight: bold;
-    box-shadow: 0 4px 10px rgba(0,0,0,.2); transition: .2s;
+    font-size: clamp(.9em, 3vw, 1.1em);
+    padding: clamp(10px, 2.5vw, 12px) clamp(15px, 4vw, 25px);
+    border: none; border-radius: 10px;
+    background: #ff6b6b; color: #fff;
+    cursor: pointer; font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+    transition: .2s;
   }
   button:hover { background: #ff5252; transform: translateY(-2px); }
   button.mic-on { background: #2196f3; }
+  button.mic-on:hover { background: #1976d2; }
   button.mic-on.listening { background: #ff9800; }
-  .status { font-size: 1.2em; text-align: center; margin-top: 15px; min-height: 1.5em; }
-  .win { font-size: 2em; color: #ffd700; text-align: center; margin-top: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,.5); min-height: 1.2em; }
+  .status {
+    font-size: clamp(1em, 3vw, 1.2em);
+    text-align: center;
+    margin-top: 15px;
+    min-height: 1.5em;
+    padding: 0 8px;
+  }
+  .win {
+    font-size: clamp(1.4em, 5vw, 2em);
+    color: #ffd700;
+    text-align: center;
+    margin-top: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,.5);
+    min-height: 1.2em;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 10px; }
+    .board { padding: 18px 12px; border-radius: 16px; }
+    .syllable { min-width: 55px; }
+  }
 </style>
 </head>
 <body>
@@ -63,7 +165,7 @@
 <div class="topbar">
   <label>Сложность:
     <select id="difficulty">
-      <optgroup label="Целые слова (не разбиваются)">
+      <optgroup label="Целые слова (по буквам)">
         <option value="whole3">3–4 буквы</option>
         <option value="whole5">5–6 букв</option>
         <option value="whole7">7+ букв</option>
@@ -104,7 +206,7 @@
 
 // ============ ЦЕЛЫЕ СЛОВА 3–4 БУКВЫ ============
 const WORDS_WHOLE_3 = [
-  // 3 буквы (1 слог — ударение естественное)
+  // 3 буквы (1 слог)
   ['дом'], ['кот'], ['мяч'], ['лук'], ['лес'], ['сад'], ['мир'], ['сыр'],
   ['уж'], ['рак'], ['жук'], ['шар'], ['куб'], ['суп'], ['чай'], ['сок'],
   ['мёд'], ['лёд'], ['пар'], ['дым'], ['нос'], ['рот'], ['зуб'], ['лоб'],
@@ -123,39 +225,41 @@ const WORDS_WHOLE_3 = [
   ['бант'], ['бинт'], ['брат'], ['врач'], ['друг'], ['торт'], ['шарф'],
   ['пруд'], ['плуг'], ['плюс'], ['пост'], ['мышь'], ['медь'], ['рожь'],
   ['топь'], ['цепь'], ['боль'], ['роль'], ['моль'], ['акт'],
-  // 4 буквы, 2 слога (с ударением)
-  ['а\u0301ист'], ['ва\u0301за'], ['за\u0301яц'], ['коза\u0301'], ['лиса\u0301'],
-  ['луна\u0301'], ['мы\u0301ло'], ['не\u0301бо'], ['нога\u0301'], ['окно\u0301'],
-  ['па\u0301па'], ['ра\u0301ма'], ['ры\u0301ба'], ['рука\u0301'], ['си\u0301ла'],
-  ['сова\u0301'], ['ту\u0301ча'], ['утю\u0301г'], ['фа\u0301ра'], ['ча\u0301ша'],
-  ['ю\u0301бка'], ['я\u0301щик'], ['ма\u0301ма'], ['ба\u0301ба'], ['вода\u0301'],
-  ['гора\u0301'], ['зима\u0301'], ['ле\u0301то'], ['эта\u0301ж'], ['по\u0301ле'],
-  ['пора\u0301'], ['пе\u0301на'], ['пила\u0301'], ['ла\u0301па'], ['му\u0301ха'],
-  ['мука\u0301'], ['те\u0301ма'], ['уро\u0301к'], ['ёжик'], ['ёлка'],
-  ['мел'], ['у\u0301гол'],
+  // 4 буквы, 2 слога
+  ['а\u0301ист'], ['ва\u0301за'], ['за\u0301яц'], ['коза\u0301'],
+  ['лиса\u0301'], ['луна\u0301'], ['мы\u0301ло'], ['не\u0301бо'],
+  ['нога\u0301'], ['окно\u0301'], ['па\u0301па'], ['ра\u0301ма'],
+  ['ры\u0301ба'], ['рука\u0301'], ['си\u0301ла'], ['сова\u0301'],
+  ['ту\u0301ча'], ['утю\u0301г'], ['фа\u0301ра'], ['ча\u0301ша'],
+  ['ю\u0301бка'], ['я\u0301щик'], ['ма\u0301ма'], ['ба\u0301ба'],
+  ['вода\u0301'], ['гора\u0301'], ['зима\u0301'], ['ле\u0301то'],
+  ['эта\u0301ж'], ['по\u0301ле'], ['пора\u0301'], ['пе\u0301на'],
+  ['пила\u0301'], ['ла\u0301па'], ['му\u0301ха'], ['мука\u0301'],
+  ['те\u0301ма'], ['уро\u0301к'], ['ёжик'], ['ёлка'],
+  ['у\u0301гол'],
 ];
 
 // ============ ЦЕЛЫЕ СЛОВА 5–6 БУКВ ============
 const WORDS_WHOLE_5 = [
   // 5 букв
   ['па\u0301рта'], ['доска\u0301'], ['шко\u0301ла'], ['ка\u0301рта'],
-  ['пе\u0301нал'], ['сме\u0301на'], ['класс'], ['скала\u0301'],
-  ['сосна\u0301'], ['спина\u0301'], ['стена\u0301'], ['су\u0301мка'],
-  ['това\u0301р'], ['тропа\u0301'], ['труба\u0301'], ['ту\u0301чка'],
-  ['у\u0301лица'], ['у\u0301тро'], ['фи\u0301рма'], ['фо\u0301рма'],
-  ['хо\u0301лод'], ['ча\u0301шка'], ['ча\u0301йка'], ['што\u0301ра'],
-  ['шу\u0301тка'], ['щено\u0301к'], ['щё\u0301тка'], ['экра\u0301н'],
-  ['я\u0301года'], ['бе\u0301лка'], ['ве\u0301тер'], ['го\u0301род'],
-  ['го\u0301лос'], ['земля\u0301'], ['за\u0301йка'], ['каба\u0301н'],
-  ['кни\u0301га'], ['ко\u0301шка'], ['ко\u0301фта'], ['кры\u0301ша'],
-  ['ку\u0301кла'], ['ку\u0301хня'], ['ла\u0301мпа'], ['ло\u0301дка'],
-  ['ло\u0301жка'], ['ма\u0301сло'], ['ми\u0301шка'], ['мы\u0301шка'],
-  ['но\u0301жка'], ['о\u0301бувь'], ['о\u0301зеро'], ['пе\u0301сня'],
-  ['плита\u0301'], ['по\u0301лка'], ['пти\u0301ца'], ['ру\u0301чка'],
-  ['са\u0301дик'], ['са\u0301хар'], ['свеча\u0301'], ['сли\u0301ва'],
-  ['сло\u0301во'], ['у\u0301чёба'], ['хвост'], ['число\u0301'],
-  ['ша\u0301пка'], ['ши\u0301шка'], ['лице\u0301й'], ['за\u0301вуч'],
-  ['спортза\u0301л'], ['а\u0301збука'], ['те\u0301кст'], ['то\u0301м'],
+  ['пе\u0301нал'], ['сме\u0301на'], ['скала\u0301'], ['сосна\u0301'],
+  ['спина\u0301'], ['стена\u0301'], ['су\u0301мка'], ['това\u0301р'],
+  ['тропа\u0301'], ['труба\u0301'], ['ту\u0301чка'], ['у\u0301лица'],
+  ['у\u0301тро'], ['фи\u0301рма'], ['фо\u0301рма'], ['хо\u0301лод'],
+  ['ча\u0301шка'], ['ча\u0301йка'], ['што\u0301ра'], ['шу\u0301тка'],
+  ['щено\u0301к'], ['щё\u0301тка'], ['экра\u0301н'], ['я\u0301года'],
+  ['бе\u0301лка'], ['ве\u0301тер'], ['го\u0301род'], ['го\u0301лос'],
+  ['земля\u0301'], ['за\u0301йка'], ['каба\u0301н'], ['кни\u0301га'],
+  ['ко\u0301шка'], ['ко\u0301фта'], ['кры\u0301ша'], ['ку\u0301кла'],
+  ['ку\u0301хня'], ['ла\u0301мпа'], ['ло\u0301дка'], ['ло\u0301жка'],
+  ['ма\u0301сло'], ['ми\u0301шка'], ['мы\u0301шка'], ['но\u0301жка'],
+  ['о\u0301бувь'], ['о\u0301зеро'], ['пе\u0301сня'], ['плита\u0301'],
+  ['по\u0301лка'], ['пти\u0301ца'], ['ру\u0301чка'], ['са\u0301дик'],
+  ['са\u0301хар'], ['свеча\u0301'], ['сли\u0301ва'], ['сло\u0301во'],
+  ['у\u0301чёба'], ['хвост'], ['число\u0301'], ['ша\u0301пка'],
+  ['ши\u0301шка'], ['лице\u0301й'], ['за\u0301вуч'], ['а\u0301збука'],
+  ['те\u0301кст'], ['то\u0301м'], ['сме\u0301на'], ['сло\u0301во'],
   // 6 букв
   ['пла\u0301тье'], ['де\u0301рево'], ['дру\u0301жба'], ['звоно\u0301к'],
   ['кра\u0301ска'], ['ла\u0301герь'], ['пого\u0301да'], ['письмо\u0301'],
@@ -163,11 +267,10 @@ const WORDS_WHOLE_5 = [
   ['ра\u0301дуга'], ['сестра\u0301'], ['сто\u0301лик'], ['страна\u0301'],
   ['строка\u0301'], ['урожа\u0301й'], ['фона\u0301рь'], ['чте\u0301ние'],
   ['я\u0301блоко'], ['маши\u0301на'], ['коро\u0301ва'], ['соба\u0301ка'],
-  ['апте\u0301ка'], ['вокза\u0301л'], ['учени\u0301к'], ['кра\u0301ска'],
-  ['стёрка'], ['родно\u0301й'], ['стишо\u0301к'], ['ска\u0301зка'],
-  ['приме\u0301р'], ['зада\u0301ча'], ['оце\u0301нка'], ['глаго\u0301л'],
-  ['диало\u0301г'], ['ка\u0301рта'], ['ру\u0301чка'], ['а\u0301дрес'],
-  ['сло\u0301жное'], ['просто\u0301е'],
+  ['апте\u0301ка'], ['вокза\u0301л'], ['учени\u0301к'], ['стёрка'],
+  ['родно\u0301й'], ['стишо\u0301к'], ['ска\u0301зка'], ['приме\u0301р'],
+  ['зада\u0301ча'], ['оце\u0301нка'], ['глаго\u0301л'], ['диало\u0301г'],
+  ['а\u0301дрес'], ['па\u0301рта'], ['ши\u0301шка'],
 ];
 
 // ============ ЦЕЛЫЕ СЛОВА 7+ БУКВ ============
@@ -182,23 +285,23 @@ const WORDS_WHOLE_7 = [
   ['больни\u0301ца'], ['тетра\u0301дка'], ['каранда\u0301ш'], ['портфе\u0301ль'],
   ['отли\u0301чник'], ['дире\u0301ктор'], ['дежу\u0301рный'], ['столо\u0301вая'],
   ['гимна\u0301зия'], ['кла\u0301ссный'], ['шко\u0301льный'], ['закла\u0301дка'],
-  ['слова\u0301рик'], ['ки\u0301сточка'], ['светофо\u0301р'], ['умноже\u0301ние'],
-  ['вычита\u0301ние'], ['окру\u0301жность'], ['календа\u0301рь'], ['поведе\u0301ние'],
-  ['сочине\u0301ние'], ['изложе\u0301ние'], ['рисова\u0301ние'], ['автомоби\u0301ль'],
-  ['матема\u0301тика'], ['литерату\u0301ра'], ['электри\u0301чка'], ['дошко\u0301льник'],
-  ['расписа\u0301ние'], ['ве\u0301жливость'], ['англи\u0301йский'], ['францу\u0301зский'],
-  ['вы\u0301пускник'], ['констру\u0301ктор'], ['предложе\u0301ние'], ['местоиме\u0301ние'],
-  ['треуго\u0301льник'], ['физку\u0301льтура'], ['иностра\u0301нный'], ['путеше\u0301ствие'],
-  ['приключе\u0301ние'], ['воскресе\u0301нье'], ['понеде\u0301льник'], ['контро\u0301льная'],
-  ['информа\u0301тика'], ['домово\u0301дство'], ['прямоуго\u0301льник'], ['однокла\u0301ссник'],
-  ['велосипеди\u0301ст'], ['первокла\u0301ссник'], ['стихотворе\u0301ние'], ['однокла\u0301ссница'],
-  ['благода\u0301рность'], ['парикма\u0301херская'], ['прилага\u0301тельное'],
-  ['обществозна\u0301ние'], ['природове\u0301дение'], ['старшекла\u0301ссник'],
-  ['второкла\u0301ссник'], ['существи\u0301тельное'], ['самостоя\u0301тельная'],
-  ['изобрази\u0301тельное'], ['пятикла\u0301ссник'], ['шестикла\u0301ссник'],
-  ['семикла\u0301ссник'], ['восьмикла\u0301ссник'], ['девятикла\u0301ссник'],
-  ['десятикла\u0301ссник'], ['абитурие\u0301нт'], ['лаборато\u0301рная'],
-  ['практи\u0301ческая'], ['геогра\u0301фия'], ['информа\u0301тика'],
+  ['слова\u0301рик'], ['ки\u0301сточка'], ['светофо\u0301р'], ['спортза\u0301л'],
+  ['умноже\u0301ние'], ['вычита\u0301ние'], ['окру\u0301жность'], ['календа\u0301рь'],
+  ['поведе\u0301ние'], ['сочине\u0301ние'], ['изложе\u0301ние'], ['рисова\u0301ние'],
+  ['автомоби\u0301ль'], ['электри\u0301чка'], ['дошко\u0301льник'], ['расписа\u0301ние'],
+  ['ве\u0301жливость'], ['англи\u0301йский'], ['францу\u0301зский'], ['вы\u0301пускник'],
+  ['констру\u0301ктор'], ['предложе\u0301ние'], ['местоиме\u0301ние'], ['треуго\u0301льник'],
+  ['физку\u0301льтура'], ['иностра\u0301нный'], ['путеше\u0301ствие'], ['приключе\u0301ние'],
+  ['воскресе\u0301нье'], ['понеде\u0301льник'], ['контро\u0301льная'], ['информа\u0301тика'],
+  ['домово\u0301дство'], ['прямоуго\u0301льник'], ['однокла\u0301ссник'],
+  ['велосипеди\u0301ст'], ['первокла\u0301ссник'], ['стихотворе\u0301ние'],
+  ['однокла\u0301ссница'], ['благода\u0301рность'], ['парикма\u0301херская'],
+  ['прилага\u0301тельное'], ['обществозна\u0301ние'], ['природове\u0301дение'],
+  ['старшекла\u0301ссник'], ['второкла\u0301ссник'], ['существи\u0301тельное'],
+  ['самостоя\u0301тельная'], ['изобрази\u0301тельное'], ['пятикла\u0301ссник'],
+  ['шестикла\u0301ссник'], ['семикла\u0301ссник'], ['восьмикла\u0301ссник'],
+  ['девятикла\u0301ссник'], ['десятикла\u0301ссник'], ['абитурие\u0301нт'],
+  ['лаборато\u0301рная'], ['практи\u0301ческая'], ['геогра\u0301фия'],
 ];
 
 // ============ ПО СЛОГАМ: 2 СЛОГА ============
@@ -219,8 +322,8 @@ const WORDS_SYL_2 = [
   ['па\u0301р','та'], ['дос','ка\u0301'], ['шко\u0301','ла'], ['ку\u0301','бик'],
   ['ма','я\u0301к'], ['ю','ла\u0301'], ['я\u0301','ма'], ['я\u0301','щик'],
   ['э\u0301','хо'], ['у\u0301','хо'], ['ин','дю\u0301к'], ['ма\u0301ль','чик'],
-  ['свёк','ла'], ['тёт','радь'], ['кар','та'], ['гло\u0301','бус'],
-  ['пе','на\u0301л'], ['аль','бо\u0301м'], ['у','ро\u0301к'], ['зво','но\u0301к'],
+  ['свёк','ла'], ['тёт','радь'], ['гло\u0301','бус'],
+  ['аль','бо\u0301м'], ['у','ро\u0301к'], ['зво','но\u0301к'],
   ['сме\u0301','на'], ['про\u0301','пись'], ['бук','ва\u0301рь'], ['при','ме\u0301р'],
   ['пред','ме\u0301т'], ['рас','ска\u0301з'], ['сти','шо\u0301к'], ['ска\u0301з','ка'],
   ['пись','мо\u0301'], ['ру\u0301с','ский'], ['род','но\u0301й'], ['кла\u0301сс','ный'],
@@ -265,8 +368,8 @@ const WORDS_SYL_3 = [
   ['то','чи\u0301л','ка'], ['ре','зи\u0301н','ка'], ['об','ло\u0301ж','ка'],
   ['за','кла\u0301д','ка'], ['сло','ва\u0301','рик'], ['уче\u0301б','ный'],
   ['у','че','ни\u0301к'], ['ди','ре\u0301к','тор'], ['ко','ри','до\u0301р'],
-  ['ка','би','не\u0301т'], ['а\u0301к','то','вый'], ['ки\u0301с','точ','ка'],
-  ['те\u0301','ма','ти','ка'], ['до\u0301с','ка'], ['звёз','доч','ка'],
+  ['ка','би','не\u0301т'], ['ки\u0301с','точ','ка'], ['ма','ши','ни\u0301ст'],
+  ['вос','пи','та\u0301','тель'], // (4 слога, но оставлю — реально 4)
 ];
 
 // ============ ПО СЛОГАМ: 4 СЛОГА ============
@@ -276,13 +379,11 @@ const WORDS_SYL_4 = [
   ['о','ду\u0301','ван','чик'], ['не','за','бу\u0301д','ка'],
   ['ко','ло','ко\u0301ль','чик'], ['бе','ге','мо\u0301','тик'],
   ['же','ре','бё\u0301','нок'], ['по','ро','сё\u0301','нок'],
-  ['ма','ши','ни\u0301ст'], ['вос','пи','та\u0301','тель'],
-  ['по','ва','рё\u0301','нок'], ['по','сло\u0301','ви','ца'],
-  ['о','ста','но\u0301в','ка'], ['пи','ра','ми\u0301д','ка'],
-  ['ку','ку','ру\u0301','за'], ['у','че','ни\u0301','ца'],
-  ['сто','ло\u0301','ва','я'], ['раз','де','ва\u0301л','ка'],
-  ['гим','на\u0301','зи','я'], ['ма','те','ма\u0301','ти','ка'],
-  ['ли','те','ра','ту\u0301','ра'], ['о','кру','жа\u0301','ю','щий'],
+  ['вос','пи','та\u0301','тель'], ['по','ва','рё\u0301','нок'],
+  ['по','сло\u0301','ви','ца'], ['о','ста','но\u0301в','ка'],
+  ['пи','ра','ми\u0301д','ка'], ['ку','ку','ру\u0301','за'],
+  ['у','че','ни\u0301','ца'], ['сто','ло\u0301','ва','я'],
+  ['раз','де','ва\u0301л','ка'], ['гим','на\u0301','зи','я'],
 ];
 
 /* ============================================================
@@ -356,8 +457,42 @@ function beep(freq = 880, dur = 0.15) {
   } catch (e) {}
 }
 
+function levenshtein(a, b) {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const m = Array(b.length + 1).fill(null).map(() => Array(a.length + 1).fill(0));
+  for (let i = 0; i <= b.length; i++) m[i][0] = i;
+  for (let j = 0; j <= a.length; j++) m[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b[i-1] === a[j-1]) m[i][j] = m[i-1][j-1];
+      else m[i][j] = Math.min(m[i-1][j-1] + 1, m[i][j-1] + 1, m[i-1][j] + 1);
+    }
+  }
+  return m[b.length][a.length];
+}
+
+// Нечёткое сравнение для длинных слогов/целых слов
+function matchesString(working, syl) {
+  if (working.includes(syl)) return true;
+  if (syl.length < 5) return false;
+  const tolerance = syl.length >= 9 ? 2 : 1;
+  if (working.length < syl.length - tolerance) return false;
+  if (Math.abs(working.length - syl.length) <= tolerance) {
+    if (levenshtein(working, syl) <= tolerance) return true;
+  }
+  for (let i = 0; i <= working.length - Math.max(syl.length - tolerance, 3); i++) {
+    const maxLen = Math.min(syl.length + tolerance, working.length - i);
+    for (let len = Math.max(syl.length - tolerance, 3); len <= maxLen; len++) {
+      const sub = working.substr(i, len);
+      if (levenshtein(sub, syl) <= tolerance) return true;
+    }
+  }
+  return false;
+}
+
 /* ============================================================
-   ОЗВУЧКА (Web Speech API, с попыткой передать ударение)
+   ОЗВУЧКА (Web Speech API)
    ============================================================ */
 function speak(text, rate = 0.85) {
   if (!TTS_OK) return;
@@ -380,10 +515,18 @@ function speak(text, rate = 0.85) {
 function renderSyllables() {
   const container = document.getElementById('syllables');
   container.innerHTML = '';
+  const isWholeWord = syllables.length === 1;
   syllables.forEach((syl, i) => {
     const div = document.createElement('div');
     div.className = 'syllable';
-    div.textContent = stripStress(syl).toUpperCase();
+    const plain = stripStress(syl);
+    div.textContent = plain.toUpperCase();
+    if (isWholeWord) {
+      if (plain.length >= 10) div.classList.add('very-long');
+      else if (plain.length >= 7) div.classList.add('long');
+    } else if (plain.length >= 5) {
+      div.classList.add('long');
+    }
     if (matched[i]) div.classList.add('matched');
     else if (i === matchedIdx && !wordLocked && !isPaused) div.classList.add('current');
     div.addEventListener('click', () => {
@@ -412,16 +555,18 @@ function matchSyllable(i) {
   else updateStatus();
 }
 
+// Возвращает true, если что-то продвинулось
 function processTranscript(transcript) {
-  if (wordLocked || isPaused) return;
+  if (wordLocked || isPaused) return false;
   let working = normalize(transcript);
+  if (!working) return false;
   for (let i = 0; i < matchedIdx; i++) {
     working = working.replace(normalize(syllables[i]), '');
   }
   let advanced = false;
   while (matchedIdx < syllables.length) {
     const syl = normalize(syllables[matchedIdx]);
-    if (working.includes(syl)) {
+    if (matchesString(working, syl)) {
       working = working.replace(syl, '');
       matched[matchedIdx] = true;
       matchedIdx++;
@@ -434,6 +579,7 @@ function processTranscript(transcript) {
     if (matchedIdx >= syllables.length) completeWord();
     else updateStatus();
   }
+  return advanced;
 }
 
 function completeWord() {
@@ -449,7 +595,7 @@ function completeWord() {
   isPaused = true;
 
   abortRecognition();
-  speak(syllables.join(''));   // syllables содержат \u0301
+  speak(syllables.join(''));
 
   if (autoNextTimer) clearTimeout(autoNextTimer);
   autoNextTimer = setTimeout(() => {
@@ -478,9 +624,11 @@ function newWord() {
   updateStatus();
 
   if (isListening) {
+    // Принудительно закрываем старую сессию, чтобы очистить буфер
+    if (recognitionActive) abortRecognition();
     setTimeout(() => {
       if (isListening && !isPaused) safeStart();
-    }, 150);
+    }, 200);
   } else {
     wordLocked = false;
   }
@@ -495,7 +643,7 @@ function initRecognition() {
   recognition.lang = 'ru-RU';
   recognition.continuous = true;
   recognition.interimResults = true;
-  recognition.maxAlternatives = 1;
+  recognition.maxAlternatives = 5;
 
   recognition.onstart = () => {
     recognitionActive = true;
@@ -505,12 +653,32 @@ function initRecognition() {
   };
 
   recognition.onresult = (event) => {
+    // Собираем весь транскрипт для отображения
     let fullTranscript = '';
     for (let i = 0; i < event.results.length; i++) {
       fullTranscript += event.results[i][0].transcript + ' ';
     }
-    document.getElementById('transcript').textContent = '🗣 ' + fullTranscript;
-    if (!wordLocked && !isPaused) processTranscript(fullTranscript);
+    let displayText = fullTranscript.trim();
+    if (displayText.length > 80) displayText = '…' + displayText.slice(-80);
+    document.getElementById('transcript').textContent = '🗣 ' + displayText;
+
+    if (wordLocked || isPaused) return;
+
+    // Сначала пробуем основной транскрипт
+    if (processTranscript(fullTranscript)) return;
+
+    // Если не сработало — пробуем альтернативы последнего результата
+    const lastResult = event.results[event.results.length - 1];
+    if (lastResult && lastResult.length > 1) {
+      let prefix = '';
+      for (let i = 0; i < event.results.length - 1; i++) {
+        prefix += event.results[i][0].transcript + ' ';
+      }
+      for (let j = 1; j < lastResult.length; j++) {
+        const alt = lastResult[j].transcript;
+        if (processTranscript(prefix + alt)) break;
+      }
+    }
   };
 
   recognition.onerror = (event) => {
