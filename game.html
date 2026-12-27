@@ -188,7 +188,7 @@
   <div class="transcript" id="transcript"></div>
 </div>
 
-<div class="status" id="status">Нажми «Начать слушать» и прочитай слово!</div>
+<div class="status" id="status"></div>
 
 <div class="controls">
   <button id="startBtn" class="mic-on">🎤 Начать слушать</button>
@@ -495,10 +495,9 @@ function renderSyllables() {
   });
 }
 
+// Ничего не выводим в статус во время чтения слова
 function updateStatus() {
-  if (matchedIdx >= syllables.length || isPaused) return;
-  const wholeWord = syllables.map(s => stripStress(s)).join('').toUpperCase();
-  document.getElementById('status').textContent = `Читай слово: «${wholeWord}»`;
+  // намеренно пусто
 }
 
 /* ============================================================
@@ -511,12 +510,8 @@ function matchSyllable(i) {
   beep(880, 0.15);
   renderSyllables();
   if (matchedIdx >= syllables.length) completeWord();
-  else updateStatus();
 }
 
-// ТОЛЬКО точное совпадение (никакой fuzzy).
-// За один результат распознавания засчитываются ВСЕ слоги, идущие подряд
-// в транскрипте: прочитал слово целиком — все слоги зеленеют сразу.
 function processTranscript(transcript) {
   if (wordLocked || isPaused) return false;
   let working = normalize(transcript);
@@ -538,7 +533,6 @@ function processTranscript(transcript) {
     beep(880, 0.15);
     renderSyllables();
     if (matchedIdx >= syllables.length) completeWord();
-    else updateStatus();
   }
   return advanced;
 }
@@ -574,6 +568,7 @@ function newWord() {
   wordLocked = true;
   document.getElementById('transcript').textContent = '';
   document.getElementById('win').textContent = '';
+  document.getElementById('status').textContent = '';
 
   let idx;
   do { idx = Math.floor(Math.random() * activeWords.length); }
@@ -583,7 +578,6 @@ function newWord() {
   matched = syllables.map(() => false);
   matchedIdx = 0;
   renderSyllables();
-  updateStatus();
 
   if (isListening) {
     if (recognitionActive) abortRecognition();
@@ -610,7 +604,6 @@ function initRecognition() {
     recognitionActive = true;
     if (!isPaused) wordLocked = false;
     updateMicButton();
-    if (!isPaused) updateStatus();
   };
 
   recognition.onresult = (event) => {
@@ -704,7 +697,6 @@ function startMic() {
   initRecognition();
   safeStart();
   updateMicButton();
-  updateStatus();
 }
 
 function stopMic() {
