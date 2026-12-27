@@ -6,64 +6,89 @@
 <title>Слоговая викторина с микрофоном</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { overflow-x: hidden; }
+  html, body { overflow-x: hidden; margin: 0; padding: 0; }
   body {
     font-family: 'Comic Sans MS', Arial, sans-serif;
-    background: linear-gradient(135deg, #667eea, #764ba2);
-    min-height: 100vh; margin: 0; padding: 20px;
-    display: flex; flex-direction: column; align-items: center;
-    color: #fff;
+    background: #3b4a6b;
+    min-height: 100vh;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #e8ecf3;
   }
   h1 {
-    font-size: clamp(1.2em, 4vw, 2em);
-    text-shadow: 2px 2px 4px rgba(0,0,0,.3);
-    text-align: center; margin: .3em 0;
+    font-size: clamp(1em, 4vw, 1.7em);
+    text-align: center;
+    margin: 0 0 8px;
+    letter-spacing: 1px;
+    color: #e8ecf3;
   }
   .topbar {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    justify-content: center; align-items: center;
-    margin: 8px 0;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin: 0 0 8px;
+    width: 100%;
+    max-width: 700px;
   }
   .topbar label {
-    font-size: clamp(.85em, 2.5vw, .95em);
-    opacity: .9;
-    display: flex; align-items: center; gap: 6px;
+    font-size: clamp(.8em, 2.4vw, .95em);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,.12);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.18);
   }
   select {
-    font-size: clamp(.85em, 2.5vw, 1em);
-    padding: 8px 12px; border-radius: 10px; border: none;
-    background: #fff; color: #333; font-weight: bold; cursor: pointer;
-    max-width: 100%;
+    font-size: clamp(.85em, 2.4vw, 1em);
+    padding: 6px 10px;
+    border-radius: 12px;
+    border: none;
+    background: #f5f1e8;
+    color: #333;
+    font-weight: bold;
+    cursor: pointer;
   }
   button.mute {
-    background: #6c757d;
+    background: rgba(255,255,255,.15);
     font-size: clamp(1em, 3vw, 1.2em);
-    padding: 8px 14px;
-    border: none; border-radius: 10px;
-    color: #fff; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+    padding: 6px 12px;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 14px;
+    color: #e8ecf3;
+    cursor: pointer;
     transition: .2s;
   }
-  button.mute:hover { background: #5a6268; }
-  button.mute.muted { background: #343a40; }
+  button.mute:hover { background: rgba(255,255,255,.25); }
+  button.mute.muted { background: rgba(0,0,0,.35); }
   .counter {
-    font-size: clamp(1em, 3vw, 1.1em);
-    opacity: .9; margin-bottom: 4px;
+    font-size: clamp(.85em, 2.5vw, 1em);
+    background: rgba(255,255,255,.12);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.18);
+    font-weight: bold;
   }
   .hint {
-    opacity: .85;
-    font-size: clamp(.8em, 2.4vw, .95em);
+    font-size: clamp(.75em, 2.2vw, .9em);
     text-align: center;
     max-width: 640px;
     margin: 0 0 10px;
+    opacity: .85;
   }
   .board {
     background: rgba(255,255,255,.1);
     border-radius: 20px;
-    padding: clamp(15px, 4vw, 30px) clamp(12px, 3vw, 20px);
-    margin: clamp(10px, 3vw, 20px) 0;
-    backdrop-filter: blur(10px);
-    width: 100%; max-width: 700px;
+    padding: clamp(12px, 3.5vw, 24px) clamp(10px, 3vw, 20px);
+    margin: 0 0 12px;
+    width: 100%;
+    max-width: 700px;
+    border: 1px solid rgba(255,255,255,.15);
   }
   .syllables {
     display: flex;
@@ -76,16 +101,19 @@
     font-size: clamp(1.4em, 5vw, 3em);
     font-weight: bold;
     padding: clamp(10px, 3vw, 20px) clamp(15px, 5vw, 30px);
-    border-radius: 15px;
-    background: #fff; color: #333;
-    box-shadow: 0 4px 15px rgba(0,0,0,.2);
+    border-radius: 16px;
+    background: #f5f1e8;
+    color: #3a3a3a;
+    box-shadow: 0 3px 8px rgba(0,0,0,.25);
     transition: all .3s;
-    cursor: pointer; user-select: none;
+    cursor: pointer;
+    user-select: none;
     min-width: clamp(55px, 14vw, 100px);
     text-align: center;
     word-break: break-word;
     overflow-wrap: break-word;
     max-width: 100%;
+    border: 2px solid transparent;
   }
   .syllable.long {
     font-size: clamp(1em, 3.5vw, 2.2em);
@@ -101,58 +129,72 @@
     word-break: break-word;
   }
   .syllable.current {
-    background: #ffd700; color: #000;
-    animation: pulse 1s infinite;
+    background: #e8b84b;
+    color: #2b2410;
+    border-color: #b78a2a;
+    animation: pulse 1.2s infinite;
   }
   .syllable.matched {
-    background: #4caf50; color: #fff;
-    transform: scale(1.08);
+    background: #6ea86e;
+    color: #fff;
+    border-color: #4d7d4d;
   }
   @keyframes pulse {
     0%,100% { transform: scale(1); }
     50% { transform: scale(1.05); }
   }
   .transcript {
-    font-size: clamp(1.2em, 4vw, 1.8em);
-    opacity: .95; text-align: center;
-    margin-top: 15px; min-height: 2em;
-    font-style: italic; color: #ffe082;
-    text-shadow: 1px 1px 3px rgba(0,0,0,.4);
+    font-size: clamp(1.1em, 3.5vw, 1.5em);
+    text-align: center;
+    margin-top: 12px;
+    font-style: italic;
+    color: #d4dae6;
     word-break: break-word;
-    max-height: 5em; overflow: hidden;
+    max-height: 4em;
+    overflow: hidden;
   }
+  .transcript:empty { display: none; margin: 0; }
+  .status {
+    font-size: clamp(.95em, 2.8vw, 1.1em);
+    text-align: center;
+    padding: 0 8px;
+    color: #d4dae6;
+  }
+  .status:empty { display: none; }
   .controls {
-    display: flex; gap: 10px; flex-wrap: wrap;
-    justify-content: center; margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6px;
   }
   button {
-    font-size: clamp(.9em, 3vw, 1.1em);
-    padding: clamp(10px, 2.5vw, 12px) clamp(15px, 4vw, 25px);
-    border: none; border-radius: 10px;
-    background: #ff6b6b; color: #fff;
-    cursor: pointer; font-weight: bold;
-    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+    font-size: clamp(.9em, 3vw, 1.05em);
+    padding: clamp(10px, 2.5vw, 12px) clamp(15px, 4vw, 22px);
+    border: none;
+    border-radius: 14px;
+    background: #7a8699;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(0,0,0,.25);
     transition: .2s;
   }
-  button:hover { background: #ff5252; transform: translateY(-2px); }
-  button.mic-on { background: #2196f3; }
-  button.mic-on:hover { background: #1976d2; }
-  button.mic-on.listening { background: #ff9800; }
-  .status {
-    font-size: clamp(1em, 3vw, 1.2em);
-    text-align: center; margin-top: 15px;
-    min-height: 1.5em; padding: 0 8px;
-  }
+  button:hover { background: #6a7689; transform: translateY(-1px); }
+  button.mic-on { background: #5b8cc7; }
+  button.mic-on:hover { background: #4a7cb8; }
+  button.mic-on.listening { background: #c98a3d; }
   .win {
     font-size: clamp(1.4em, 5vw, 2em);
-    color: #ffd700; text-align: center;
-    margin-top: 20px;
-    text-shadow: 2px 2px 4px rgba(0,0,0,.5);
-    min-height: 1.2em;
+    color: #e8c86a;
+    text-align: center;
+    margin-top: 12px;
+    letter-spacing: 2px;
   }
+  .win:empty { display: none; }
   @media (max-width: 480px) {
-    body { padding: 10px; }
-    .board { padding: 18px 12px; border-radius: 16px; }
+    body { padding: 8px; }
+    .board { padding: 14px 10px; border-radius: 16px; }
     .syllable { min-width: 55px; }
   }
 </style>
@@ -178,10 +220,10 @@
     </select>
   </label>
   <button id="muteBtn" class="mute" title="Выключить озвучку">🔊</button>
+  <span class="counter" id="counter">🏆 0</span>
 </div>
 
-<div class="counter" id="counter">Пройдено слов: 0</div>
-<p class="hint">Прочитай слово целиком вслух в микрофон. Если слово произнесено полностью — все слоги засчитаются сразу. После победы слово озвучится, и через 2 секунды появится новое.</p>
+<p class="hint">Прочитай слово вслух в микрофон — после победы оно озвучится.</p>
 
 <div class="board">
   <div class="syllables" id="syllables"></div>
@@ -192,7 +234,7 @@
 
 <div class="controls">
   <button id="startBtn" class="mic-on">🎤 Начать слушать</button>
-  <button id="nextBtn">➡️ Пропустить слово</button>
+  <button id="nextBtn">➡️ Пропустить</button>
 </div>
 
 <div class="win" id="win"></div>
@@ -495,7 +537,6 @@ function renderSyllables() {
   });
 }
 
-// Ничего не выводим в статус во время чтения слова
 function updateStatus() {
   // намеренно пусто
 }
@@ -539,7 +580,7 @@ function processTranscript(transcript) {
 
 function completeWord() {
   completed++;
-  document.getElementById('counter').textContent = 'Пройдено слов: ' + completed;
+  document.getElementById('counter').textContent = '🏆 ' + completed;
   document.getElementById('win').textContent = '🎉 МОЛОДЕЦ! 🎉';
   const wholeWord = syllables.map(s => stripStress(s)).join('');
   document.getElementById('status').textContent =
